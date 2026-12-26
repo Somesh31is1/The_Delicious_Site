@@ -60,6 +60,11 @@ test("Search and authenticated saves over HTTP", async (t) => {
   assert.match(registration.headers.get("set-cookie"), /HttpOnly/);
   assert.equal((await call("/register", "POST", "", login)).status, 409);
   const path = "/saved/" + id;
+  const stale = await fetch(base + path, {
+    method: "PUT",
+    headers: { cookie, "X-Kitchen": "1", "X-Kitchen-User": "Bob" },
+  });
+  assert.equal(stale.status, 409);
   for (let i = 0; i < 2; i++)
     assert.deepEqual(await (await call(path, "PUT", cookie)).json(), [id]);
   const bob = await call("/register", "POST", "", { ...login, name: "Bob" });

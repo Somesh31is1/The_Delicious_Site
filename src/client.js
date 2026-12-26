@@ -1,8 +1,9 @@
-export async function request(path, method = "GET", data) {
+export async function request(path, method = "GET", data, account) {
   const response = await fetch("/api/" + path, {
     method,
     headers: {
       "X-Kitchen": "1",
+      ...(account ? { "X-Kitchen-User": account } : {}),
       ...(data ? { "Content-Type": "application/json" } : {}),
     },
     body: data ? JSON.stringify(data) : undefined,

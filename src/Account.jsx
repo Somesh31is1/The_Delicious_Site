@@ -12,7 +12,9 @@ export default function Account({ name, onChange, disabled }) {
     setError("");
     try {
       const credentials = Object.fromEntries(new FormData(event.currentTarget));
-      onChange(await request(name ? "logout" : mode, "POST", credentials));
+      onChange(
+        await request(name ? "logout" : mode, "POST", credentials, name),
+      );
       setMode("");
     } catch (e) {
       setError(e.message);

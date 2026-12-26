@@ -839,6 +839,8 @@ function App({ catalog, profile }) {
         const ids = await request(
           "saved/" + id,
           saved.includes(id) ? "DELETE" : "PUT",
+          undefined,
+          user.name,
         );
         setUser({ ...user, saved: ids });
       } catch (e) {

@@ -46,6 +46,12 @@ export function accounts(db) {
         )
         .get(req.sessionId, Date.now());
     }
+    const expected = req.get("X-Kitchen-User");
+    if (expected && expected !== req.user?.name) {
+      return res
+        .status(409)
+        .json({ error: "Account changed. Reload the page." });
+    }
     next();
   });
   router.use(express.json({ limit: "8kb" }));
@@ -72,12 +78,10 @@ export function accounts(db) {
         password.length < 12 ||
         password.length > 128
       )
-        return res
-          .status(400)
-          .json({
-            error:
-              "Use a 3–32 character username (letters, digits, _ or -) and a 12–128 character password.",
-          });
+        return res.status(400).json({
+          error:
+            "Use a 3–32 character username (letters, digits, _ or -) and a 12–128 character password.",
+        });
       const registering = req.path === "/register";
       const user = db.prepare("SELECT * FROM users WHERE name=?").get(name);
       const salt =
