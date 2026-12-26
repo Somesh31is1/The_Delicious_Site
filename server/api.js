@@ -1,3 +1,4 @@
+import { accounts } from "./accounts.js";
 import express from "express";
 import { catalog } from "./db.js";
 import { search, stats } from "../src/catalog.js";
@@ -34,6 +35,7 @@ export function api(db) {
     if (!row) return res.status(404).json({ error: "Recipe not found" });
     res.json(JSON.parse(row.content));
   });
+  app.use(accounts(db));
   app.use((_req, res) => res.status(404).json({ error: "Unknown endpoint" }));
   app.use((err, req, res, next) => {
     const status = err.status === 413 ? 413 : err.status === 400 ? 400 : 500;
