@@ -28,16 +28,8 @@ import {
 import "@fontsource-variable/dm-sans";
 import "@fontsource/caprasimo/latin-400.css";
 import "@fontsource/caveat/latin-700.css";
-import {
-  stats,
-  channel,
-  format,
-  videos,
-  dishes,
-  search,
-  watch,
-  img,
-} from "./catalog";
+import { channel, format, search, watch, img } from "./shared";
+import { request } from "./client";
 import "./style.css";
 
 const Kitchen = createContext(null);
@@ -146,6 +138,7 @@ function SearchBox({ value, onChange, all = false }) {
   const [text, setText] = useState("");
   const [active, setActive] = useState(false);
   const q = value ?? text;
+  const { videos } = useContext(Kitchen);
   const matches = q.trim() ? search(videos, q) : [];
   const update = onChange ?? setText;
   function submit(e) {
@@ -226,10 +219,11 @@ function Thumb({ v }) {
     />
   );
 }
-const features = ["io7C2sqcHTY", "2o2JlFG4ngE", "frbLky7VNmU"]
-  .map((id) => dishes.find((v) => v.id === id))
-  .filter(Boolean);
 function HeroDish() {
+  const { videos: dishes } = useContext(Kitchen);
+  const features = ["io7C2sqcHTY", "2o2JlFG4ngE", "frbLky7VNmU"]
+    .map((id) => dishes.find((v) => v.id === id))
+    .filter(Boolean);
   const [index, setIndex] = useState(0);
   const v = features[index];
   const { play } = useContext(Kitchen);
@@ -451,6 +445,7 @@ function Grid({ items, film = false }) {
   );
 }
 function Home() {
+  const { videos: dishes } = useContext(Kitchen);
   return (
     <>
       <Hero />
@@ -483,9 +478,9 @@ function Home() {
           </a>
         </div>
         <Grid
-          items={[8, 19, 240, 229].map((n) =>
-            dishes.find((v) => v.position === n),
-          )}
+          items={[8, 19, 240, 229]
+            .map((n) => dishes.find((v) => v.position === n))
+            .filter(Boolean)}
         />
       </section>
       <About compact />
@@ -493,6 +488,8 @@ function Home() {
   );
 }
 function Library({ page, initial }) {
+  const { videos } = useContext(Kitchen);
+  const dishes = videos;
   const { saved } = useContext(Kitchen);
   const film = page === "videos",
     favourites = page === "saved";
@@ -686,6 +683,7 @@ function Recipe({ v }) {
   );
 }
 function About({ compact = false }) {
+  const { videos, stats } = useContext(Kitchen);
   const Heading = compact ? "h2" : "h1";
   return (
     <section className={"about wrap " + (compact ? "compact" : "")}>
@@ -784,7 +782,34 @@ function Player({ v, close }) {
     </dialog>
   );
 }
-function App() {
+function Bootstrap() {
+  const [data, setData] = useState();
+  const [error, setError] = useState("");
+  useEffect(() => {
+    Promise.all([request("recipes"), request("me")])
+      .then(([catalog, profile]) => setData({ catalog, profile }))
+      .catch((e) => setError(e.message));
+  }, []);
+  if (error)
+    return (
+      <main className="wrap empty">
+        <h2>Couldn’t open the kitchen</h2>
+        <p>{error}</p>
+        <button className="btn" onClick={() => location.reload()}>
+          Try again
+        </button>
+      </main>
+    );
+  return data ? (
+    <App {...data} />
+  ) : (
+    <main className="wrap empty" role="status">
+      Loading recipes…
+    </main>
+  );
+}
+function App({ catalog, profile }) {
+  const videos = catalog.items;
   const [hash, navigate] = useState(location.hash);
   const [playing, play] = useState(null);
   const [saved, save] = useState(() => {
@@ -831,7 +856,7 @@ function App() {
         "Indian home cooking") + " • The Delicious Site";
   }, [hash]);
   return (
-    <Kitchen.Provider value={{ saved, toggle, play }}>
+    <Kitchen.Provider value={{ saved, toggle, play, videos, stats: catalog }}>
       <Header page={page} key={"nav" + hash} />
       <main key={hash}>
         {!page ? (
@@ -867,4 +892,4 @@ function App() {
     </Kitchen.Provider>
   );
 }
-createRoot(document.getElementById("root")).render(<App />);
+createRoot(document.getElementById("root")).render(<Bootstrap />);
