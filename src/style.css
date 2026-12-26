@@ -1629,3 +1629,62 @@ h2,
     width: 24px;
   }
 }
+.account,
+.account fieldset {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px 24px;
+  flex-wrap: wrap;
+}
+.account {
+  margin: 0 auto 32px;
+  padding: 22px;
+  background: var(--cream);
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  text-align: center;
+}
+.account fieldset {
+  border: 0;
+  width: 100%;
+  min-width: 0;
+  align-items: end;
+}
+.account label {
+  text-align: left;
+  font-weight: 650;
+  max-width: 100%;
+}
+.account input {
+  display: block;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 12px;
+  margin-top: 6px;
+  width: 100%;
+  font-weight: 400;
+}
+.account small,
+.account p {
+  width: 100%;
+}
+.account [aria-expanded="true"] {
+  text-decoration: underline;
+}
+button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+.notice {
+  position: fixed;
+  z-index: 20;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--ink);
+  color: white;
+  border-radius: 16px;
+  padding: 14px 18px;
+}

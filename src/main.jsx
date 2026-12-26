@@ -31,6 +31,7 @@ import "@fontsource/caveat/latin-700.css";
 import { channel, format, search, watch, img } from "./shared";
 import { request } from "./client";
 import "./style.css";
+import Account from "./Account";
 
 const Kitchen = createContext(null);
 const url = (v) => "#/" + (v.name ? "recipe" : "video") + "/" + v.id;
@@ -378,13 +379,14 @@ function Hero() {
   );
 }
 function Save({ v, large = false }) {
-  const { saved, toggle } = useContext(Kitchen);
+  const { saved, toggle, saving } = useContext(Kitchen);
   const active = saved.includes(v.id);
   return (
     <button
       className={large ? "btn secondary" : "save"}
       aria-label={(active ? "Unsave " : "Save ") + v.name}
       aria-pressed={active}
+      disabled={saving}
       onClick={() => toggle(v.id)}
     >
       <Heart size={19} fill={active ? "currentColor" : "none"} />
@@ -491,6 +493,7 @@ function Library({ page, initial }) {
   const { videos } = useContext(Kitchen);
   const dishes = videos;
   const { saved } = useContext(Kitchen);
+  const { user, setUser, saving } = useContext(Kitchen);
   const film = page === "videos",
     favourites = page === "saved";
   const [q, setQ] = useState(initial);
@@ -515,6 +518,9 @@ function Library({ page, initial }) {
       <h1>
         {film ? "Cooking videos" : favourites ? "Saved recipes" : "All recipes"}
       </h1>
+      {favourites && (
+        <Account name={user.name} onChange={setUser} disabled={saving} />
+      )}
       {favourites && !all.length ? (
         <div className="empty">
           <Heart />
@@ -812,7 +818,7 @@ function App({ catalog, profile }) {
   const videos = catalog.items;
   const [hash, navigate] = useState(location.hash);
   const [playing, play] = useState(null);
-  const [saved, save] = useState(() => {
+  const [guest, save] = useState(() => {
     try {
       const ids = JSON.parse(localStorage.getItem("tds.saved"));
       return Array.isArray(ids) ? ids : [];
@@ -820,7 +826,28 @@ function App({ catalog, profile }) {
       return [];
     }
   });
-  function toggle(id) {
+  const [user, setUser] = useState(profile);
+  const [saving, setSaving] = useState(false);
+  const [notice, setNotice] = useState("");
+  const saved = (user.name ? user.saved : guest).filter((id) =>
+    videos.some((v) => v.id === id),
+  );
+  async function toggle(id) {
+    if (user.name) {
+      setSaving(true);
+      try {
+        const ids = await request(
+          "saved/" + id,
+          saved.includes(id) ? "DELETE" : "PUT",
+        );
+        setUser({ ...user, saved: ids });
+      } catch (e) {
+        setNotice(e.message);
+      } finally {
+        setSaving(false);
+      }
+      return;
+    }
     const next = saved.includes(id)
       ? saved.filter((x) => x !== id)
       : [...saved, id];
@@ -856,7 +883,23 @@ function App({ catalog, profile }) {
         "Indian home cooking") + " • The Delicious Site";
   }, [hash]);
   return (
-    <Kitchen.Provider value={{ saved, toggle, play, videos, stats: catalog }}>
+    <Kitchen.Provider
+      value={{
+        saved,
+        toggle,
+        play,
+        videos,
+        stats: catalog,
+        user,
+        setUser,
+        saving,
+      }}
+    >
+      {notice && (
+        <button className="notice" onClick={() => setNotice("")}>
+          {notice} ×
+        </button>
+      )}
       <Header page={page} key={"nav" + hash} />
       <main key={hash}>
         {!page ? (
