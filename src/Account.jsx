@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Cloud, LogOut, ShieldCheck, UserCheck } from "lucide-react";
 import { request } from "./client";
 
 export default function Account({ name, onChange, disabled }) {
@@ -6,6 +7,7 @@ export default function Account({ name, onChange, disabled }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const register = mode === "register";
+
   async function submit(event) {
     event.preventDefault();
     setBusy(true);
@@ -22,37 +24,60 @@ export default function Account({ name, onChange, disabled }) {
       setBusy(false);
     }
   }
+
   return (
-    <form className="account" onSubmit={submit}>
+    <form className="account-card" onSubmit={submit}>
       {name ? (
-        <>
-          <strong>Signed in as {name}</strong>
-          <button className="link" disabled={busy || disabled}>
+        <div className="account-signed-in">
+          <div className="account-identity">
+            <span className="account-avatar" aria-hidden="true">
+              <UserCheck size={18} />
+            </span>
+            <div>
+              <strong>Signed in as {name}</strong>
+              <small>Your saved recipes sync securely across devices.</small>
+            </div>
+          </div>
+          <button className="btn btn-outline" disabled={busy || disabled}>
+            <LogOut size={15} />
             Sign out
           </button>
-        </>
+        </div>
       ) : (
         <>
-          <strong>Sync saved recipes across devices</strong>
-          {["login", "register"].map((option) => (
-            <button
-              type="button"
-              key={option}
-              className="link"
-              disabled={busy}
-              aria-expanded={option === mode}
-              onClick={() => {
-                setError("");
-                setMode(mode === option ? "" : option);
-              }}
-            >
-              {option === "login" ? "Sign in" : "Create account"}
-            </button>
-          ))}
+          <div className="account-head">
+            <div className="account-identity">
+              <span className="account-avatar" aria-hidden="true">
+                <Cloud size={18} />
+              </span>
+              <div>
+                <strong>Sync your recipe box across devices</strong>
+                <small>Guest saves stay local on this browser.</small>
+              </div>
+            </div>
+            <div className="account-tabs">
+              {["login", "register"].map((option) => (
+                <button
+                  type="button"
+                  key={option}
+                  className={`btn ${mode === option ? "btn-primary" : "btn-outline"}`}
+                  disabled={busy}
+                  aria-expanded={option === mode}
+                  onClick={() => {
+                    setError("");
+                    setMode(mode === option ? "" : option);
+                  }}
+                >
+                  {option === "login" ? "Sign in" : "Create account"}
+                </button>
+              ))}
+            </div>
+          </div>
+
           {mode && (
-            <fieldset disabled={busy}>
+            <fieldset disabled={busy} className="account-fields">
               <label>
-                Username
+                <span>Username</span>
                 <input
                   name="name"
                   required
@@ -62,7 +87,7 @@ export default function Account({ name, onChange, disabled }) {
                 />
               </label>
               <label>
-                Password
+                <span>Password</span>
                 <input
                   type="password"
                   name="password"
@@ -73,17 +98,22 @@ export default function Account({ name, onChange, disabled }) {
                   placeholder="At least 12 characters"
                 />
               </label>
-              <button className="btn">
+              <button className="btn btn-primary account-submit">
                 {busy ? "Working…" : register ? "Register" : "Continue"}
               </button>
-              <small>
-                Guest saves stay on this device. Sign out to see them again.
+              <small className="account-hint">
+                <ShieldCheck size={14} aria-hidden="true" />
+                Guest saves remain on this device. Sign out to view them again.
               </small>
             </fieldset>
           )}
         </>
       )}
-      {error && <p role="alert">{error}</p>}
+      {error && (
+        <p className="account-error" role="alert">
+          {error}
+        </p>
+      )}
     </form>
   );
 }
